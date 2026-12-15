@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="logo.png" alt="SphereXrossMixer Logo" width="160" />
+  <img src="logo.png" alt="SphereXrossMixer Logo" width="320" />
   <h1>SphereXrossMixer</h1>
   <p><strong>Mezclador flotante estilo DJ para Windows con crossfade entre aplicaciones, doble salida simultánea y transición automática.</strong></p>
 
