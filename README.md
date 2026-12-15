@@ -28,24 +28,12 @@
 
 ## 📥 Descarga e instalación
 
-### Opción A: Usar el ejecutable directo (Recomendado)
+### Usar el ejecutable
 No necesitas instalar Python ni dependencias:
 1. Ve a la sección **[Releases](../../releases)** a la derecha de esta página.
 2. Descarga **`SphereXrossMixer.exe`**.
 3. Ejecútalo con doble clic (si Windows SmartScreen muestra un aviso por ser una app independiente, haz clic en *Más información > Ejecutar de todas formas*).
 
-### Opción B: Ejecutar o compilar desde el código fuente
-1. Clona o descarga este repositorio.
-2. Instala las dependencias necesarias:
-   ```cmd
-   pip install pycaw comtypes pyaudiowpatch numpy pystray pillow winrt-Windows.Media.Control winrt-Windows.Foundation pyinstaller
-   ```
-3. Ejecuta `crossfader.pyw` con doble clic o compila tu propio `.exe`:
-   ```cmd
-   python -m PyInstaller --noconsole --onefile --icon=logo.ico --add-data "logo.png;." --add-data "xross_btn.png;." --name "SphereXrossMixer" crossfader.pyw
-   ```
-
----
 
 ## 🎮 Guía rápida de uso
 
