@@ -4,9 +4,9 @@
   <p><strong>Mezclador flotante estilo DJ para Windows con crossfade entre aplicaciones, doble salida simultánea y transición automática.</strong></p>
 
   <p>
-    <img src="https://shields.io" alt="Windows" />
-    <img src="https://shields.io" alt="Python" />
-    <img src="https://shields.io" alt="Licencia" />
+    <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0078D6?logo=windows&logoColor=white" alt="Windows" />
+    <img src="https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white" alt="Python" />
+    <img src="https://img.shields.io/badge/Licencia-MIT-7C3AED" alt="Licencia" />
   </p>
 </div>
 
@@ -30,7 +30,7 @@
 
 ### Usar el ejecutable
 No necesitas instalar Python ni dependencias:
-1. Ve a la sección **[Releases](../../releases)** a la derecha de esta página.
+1. Ve a la sección **[Releases](https://github.com/TonySphere/SphereXrossMixer/releases)** a la derecha de esta página.
 2. Descarga **`SphereXrossMixer.exe`**.
 3. Ejecútalo con doble clic (si Windows SmartScreen muestra un aviso por ser una app independiente, haz clic en *Más información > Ejecutar de todas formas*).
 
