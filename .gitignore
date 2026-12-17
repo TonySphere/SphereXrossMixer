@@ -1,0 +1,12 @@
+# Rust build artifacts
+target/
+**/*.rs.bk
+
+# Python build artifacts
+build/
+dist/
+__pycache__/
+*.pyc
+*.pyo
+*.spec
+*.7z
