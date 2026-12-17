@@ -223,6 +223,28 @@ pub fn set_device_volume(device_id: &str, level: f32) {
     }
 }
 
+pub fn set_device_volume_and_mute(device_id: &str, level: f32, muted: bool) {
+    if device_id.is_empty() {
+        return;
+    }
+    unsafe {
+        let Ok(enumerator): Result<IMMDeviceEnumerator, _> =
+            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
+        else {
+            return;
+        };
+        let wide_id = to_wide(device_id);
+        let Ok(dev) = enumerator.GetDevice(PCWSTR(wide_id.as_ptr())) else {
+            return;
+        };
+        let Ok(ep_vol): Result<IAudioEndpointVolume, _> = dev.Activate(CLSCTX_ALL, None) else {
+            return;
+        };
+        let _ = ep_vol.SetMasterVolumeLevelScalar(level.clamp(0.0, 1.0), std::ptr::null());
+        let _ = ep_vol.SetMute(muted, std::ptr::null());
+    }
+}
+
 pub fn toggle_device_mute(device_id: &str) -> bool {
     if device_id.is_empty() {
         return false;
@@ -379,8 +401,55 @@ impl AudioSessions {
     }
 
     pub fn restore_all(&self) {
+        // Restore cached sessions first
         for (app_name, &orig_vol) in &self.original_volumes {
             self.set_app_volume(app_name, orig_vol);
+        }
+
+        // Also walk every active render endpoint so apps moved across devices are restored too
+        if self.original_volumes.is_empty() {
+            return;
+        }
+        unsafe {
+            let Ok(enumerator): Result<IMMDeviceEnumerator, _> =
+                CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
+            else {
+                return;
+            };
+            let Ok(collection) = enumerator.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE) else {
+                return;
+            };
+            let dev_count = collection.GetCount().unwrap_or(0);
+            for di in 0..dev_count {
+                let Ok(dev) = collection.Item(di) else {
+                    continue;
+                };
+                let Ok(mgr): Result<IAudioSessionManager2, _> = dev.Activate(CLSCTX_ALL, None)
+                else {
+                    continue;
+                };
+                let Ok(session_enum) = mgr.GetSessionEnumerator() else {
+                    continue;
+                };
+                let scount = session_enum.GetCount().unwrap_or(0);
+                for si in 0..scount {
+                    let Ok(ctrl) = session_enum.GetSession(si) else {
+                        continue;
+                    };
+                    let Ok(ctrl2): Result<IAudioSessionControl2, _> = ctrl.cast() else {
+                        continue;
+                    };
+                    let pid = ctrl2.GetProcessId().unwrap_or(0);
+                    let Some(name) = process_name_from_pid(pid) else {
+                        continue;
+                    };
+                    if let Some(&orig_vol) = self.original_volumes.get(&name) {
+                        if let Ok(vol) = ctrl.cast::<ISimpleAudioVolume>() {
+                            let _ = vol.SetMasterVolume(orig_vol.clamp(0.0, 1.0), std::ptr::null());
+                        }
+                    }
+                }
+            }
         }
     }
 }

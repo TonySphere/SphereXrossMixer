@@ -3,6 +3,7 @@
 mod audio;
 mod theme;
 
+use std::collections::HashMap;
 use std::ffi::c_void;
 use std::ptr::null_mut;
 use std::sync::atomic::{AtomicI32, Ordering};
@@ -10,8 +11,8 @@ use std::time::Instant;
 
 use audio::{
     get_device_volume_and_mute, init_com_sta, list_output_devices, set_device_volume,
-    set_windows_default_device, to_wide, toggle_device_mute, trigger_media_play_pause, AudioMirror,
-    AudioOutputDevice, AudioSessions,
+    set_device_volume_and_mute, set_windows_default_device, to_wide, toggle_device_mute,
+    trigger_media_play_pause, AudioMirror, AudioOutputDevice, AudioSessions,
 };
 use theme::{
     draw_bitmap_alpha, draw_pill_button, draw_rounded_box, draw_selector_capsule,
@@ -472,6 +473,8 @@ struct AppState {
 
     outputs: Vec<AudioOutputDevice>,
     original_default_id: Option<String>,
+    original_device_volumes: HashMap<String, (f32, bool)>,
+    restored: bool,
     selected_out1_id: String,
     selected_out1_name: String,
     selected_out2_id: String,
@@ -529,6 +532,8 @@ impl AppState {
             hfont_icon,
             outputs: Vec::new(),
             original_default_id: None,
+            original_device_volumes: HashMap::new(),
+            restored: false,
             selected_out1_id: String::new(),
             selected_out1_name: NONE_OUT1.to_string(),
             selected_out2_id: String::new(),
@@ -566,6 +571,12 @@ impl AppState {
         let (devs, def_id) = list_output_devices();
         if capture_original && self.original_default_id.is_none() {
             self.original_default_id = def_id;
+        }
+        for d in &devs {
+            if !self.original_device_volumes.contains_key(&d.id) {
+                let state = get_device_volume_and_mute(&d.id);
+                self.original_device_volumes.insert(d.id.clone(), state);
+            }
         }
         self.outputs = devs;
 
@@ -879,9 +890,16 @@ impl AppState {
     }
 
     fn restore_system_defaults(&mut self) {
+        if self.restored {
+            return;
+        }
+        self.restored = true;
         self.stop_autoxross();
         self.mirror.stop();
         self.sessions.restore_all();
+        for (dev_id, &(orig_vol, orig_mute)) in &self.original_device_volumes {
+            set_device_volume_and_mute(dev_id, orig_vol, orig_mute);
+        }
         if let Some(ref orig_id) = self.original_default_id {
             set_windows_default_device(orig_id);
         }
@@ -2618,7 +2636,7 @@ unsafe extern "system" fn main_wnd_proc(
             if !ptr.is_null() {
                 let mut st = Box::from_raw(ptr);
                 SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
-                st.mirror.stop();
+                st.restore_system_defaults();
             }
             PostQuitMessage(0);
             LRESULT(0)
